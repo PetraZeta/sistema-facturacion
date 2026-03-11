@@ -85,8 +85,8 @@ export function ClientManager({ clients, onAddClient, onUpdateClient, onDeleteCl
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="font-semibold text-gray-900">Gestión de Clientes</h2>
-          <p className="text-sm text-gray-600">Administra tu base de datos de clientes</p>
+          <h2 className="font-semibold text-foreground">Gestión de Clientes</h2>
+          <p className="text-sm text-muted-foreground">Administra tu base de datos de clientes</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -156,7 +156,7 @@ export function ClientManager({ clients, onAddClient, onUpdateClient, onDeleteCl
       {clients.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <p className="text-gray-500 mb-4">No hay clientes registrados</p>
+            <p className="text-muted-foreground mb-4">No hay clientes registrados</p>
             <Button onClick={() => setIsDialogOpen(true)} variant="outline">
               <Plus className="h-4 w-4 mr-2" />
               Añadir primer cliente
@@ -176,7 +176,7 @@ export function ClientManager({ clients, onAddClient, onUpdateClient, onDeleteCl
                   <p className="text-sm text-gray-600">{client.address}</p>
                 )}
                 {client.email && (
-                  <p className="text-sm text-blue-600">{client.email}</p>
+                  <p className="text-sm text-primary">{client.email}</p>
                 )}
                 <div className="flex gap-2 pt-2">
                   <Button

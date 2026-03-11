@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Invoice, InvoiceItem, Client, IssuerData } from '../types/invoice';
+import { ThemeConfig } from '../types/theme';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -16,6 +17,7 @@ interface InvoiceFormProps {
   clients: Client[];
   invoices: Invoice[];
   issuer: IssuerData;
+  theme?: ThemeConfig;
   onCreateInvoice: (invoice: Invoice) => void;
   initialInvoice?: Invoice | null;
   onUpdateInvoice?: (invoice: Invoice) => void;
@@ -29,6 +31,7 @@ export function InvoiceForm({
   clients,
   invoices,
   issuer,
+  theme,
   onCreateInvoice,
   initialInvoice = null,
   onUpdateInvoice,
@@ -203,7 +206,7 @@ export function InvoiceForm({
     onCreateInvoice(invoice);
     const client = clients.find(c => c.id === selectedClientId);
     if (client) {
-      downloadInvoicePDF(invoice, client, issuer);
+      downloadInvoicePDF(invoice, client, issuer, { theme });
     }
     toast.success(`Factura ${invoice.invoiceNumber} creada y descargada`);
 
@@ -275,7 +278,7 @@ export function InvoiceForm({
       <Card>
         <CardContent className="pt-6 space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-gray-900">Conceptos</h3>
+            <h3 className="font-semibold text-foreground">Conceptos</h3>
             <Button type="button" onClick={addItem} variant="outline" size="sm">
               <Plus className="h-4 w-4 mr-2" />
               Añadir línea
@@ -324,7 +327,7 @@ export function InvoiceForm({
                   <Input
                     value={`${item.subtotal.toFixed(2)} €`}
                     readOnly
-                    className="bg-gray-50"
+                    className="bg-muted"
                   />
                 </div>
                 <div className="col-span-1">
@@ -335,7 +338,7 @@ export function InvoiceForm({
                     onClick={() => removeItem(item.id)}
                     disabled={items.length === 1}
                   >
-                    <Trash2 className="h-4 w-4 text-red-600" />
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -387,16 +390,16 @@ export function InvoiceForm({
 
           <div className="border-t pt-4 space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">IVA ({vatRate}%):</span>
+              <span className="text-muted-foreground">IVA ({vatRate}%):</span>
               <span className="font-medium">+{totals.vatAmount.toFixed(2)} €</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">IRPF ({irpfRate}%):</span>
-              <span className="font-medium text-red-600">-{totals.irpfAmount.toFixed(2)} €</span>
+              <span className="text-muted-foreground">IRPF ({irpfRate}%):</span>
+              <span className="font-medium text-destructive">-{totals.irpfAmount.toFixed(2)} €</span>
             </div>
             <div className="flex justify-between text-lg border-t pt-2">
               <span className="font-bold">Total a pagar:</span>
-              <span className="font-bold text-blue-600">{totals.totalAmount.toFixed(2)} €</span>
+              <span className="font-bold text-primary">{totals.totalAmount.toFixed(2)} €</span>
             </div>
           </div>
         </CardContent>

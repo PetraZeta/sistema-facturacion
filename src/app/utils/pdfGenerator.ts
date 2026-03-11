@@ -1,16 +1,36 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Invoice, Client, IssuerData } from '../types/invoice';
+import { ThemeConfig } from '../types/theme';
+import { parseColorToRgb } from './color';
+
+function getPrimaryRgb(theme?: ThemeConfig): [number, number, number] {
+  if (theme?.primary) return parseColorToRgb(theme.primary);
+  if (typeof document !== 'undefined') {
+    const value = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    if (value) return parseColorToRgb(value);
+  }
+  return parseColorToRgb('#030213');
+}
+
+function getPrimaryForegroundRgb(theme?: ThemeConfig): [number, number, number] {
+  if (theme?.primaryForeground) return parseColorToRgb(theme.primaryForeground);
+  if (typeof document !== 'undefined') {
+    const value = getComputedStyle(document.documentElement).getPropertyValue('--primary-foreground').trim();
+    if (value) return parseColorToRgb(value);
+  }
+  return [255, 255, 255];
+}
 
 export const generateInvoicePDF = (
   invoice: Invoice,
   client: Client,
-  issuer: IssuerData
+  issuer: IssuerData,
+  options?: { theme?: ThemeConfig }
 ) => {
   const doc = new jsPDF();
-  
-  // Colores corporativos
-  const primaryColor: [number, number, number] = [59, 130, 246]; // Blue-500
+  const primaryColor = getPrimaryRgb(options?.theme);
+  const primaryForegroundColor = getPrimaryForegroundRgb(options?.theme);
   const textColor: [number, number, number] = [31, 41, 55]; // Gray-800
   
   let yPosition = 20;
@@ -103,7 +123,7 @@ export const generateInvoicePDF = (
     theme: 'striped',
     headStyles: {
       fillColor: primaryColor,
-      textColor: [255, 255, 255],
+      textColor: primaryForegroundColor,
       fontStyle: 'bold',
       fontSize: 10
     },
@@ -212,9 +232,10 @@ export const generateInvoicePDF = (
 export const downloadInvoicePDF = (
   invoice: Invoice,
   client: Client,
-  issuer: IssuerData
+  issuer: IssuerData,
+  options?: { theme?: ThemeConfig }
 ) => {
-  const doc = generateInvoicePDF(invoice, client, issuer);
+  const doc = generateInvoicePDF(invoice, client, issuer, options);
   const fileName = `Factura_${invoice.invoiceNumber}_${client.name.replace(/\s+/g, '_')}.pdf`;
   doc.save(fileName);
 };
@@ -222,9 +243,10 @@ export const downloadInvoicePDF = (
 export const previewInvoicePDF = (
   invoice: Invoice,
   client: Client,
-  issuer: IssuerData
+  issuer: IssuerData,
+  options?: { theme?: ThemeConfig }
 ) => {
-  const doc = generateInvoicePDF(invoice, client, issuer);
+  const doc = generateInvoicePDF(invoice, client, issuer, options);
   const pdfBlob = doc.output('blob');
   const pdfUrl = URL.createObjectURL(pdfBlob);
   window.open(pdfUrl, '_blank');

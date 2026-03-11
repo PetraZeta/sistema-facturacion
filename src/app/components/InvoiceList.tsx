@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Invoice, Client, IssuerData } from '../types/invoice';
+import { ThemeConfig } from '../types/theme';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -12,10 +13,11 @@ interface InvoiceListProps {
   invoices: Invoice[];
   clients: Client[];
   issuer: IssuerData;
+  theme?: ThemeConfig;
   onEditInvoice: (id: string) => void;
 }
 
-export function InvoiceList({ invoices, clients, issuer, onEditInvoice }: InvoiceListProps) {
+export function InvoiceList({ invoices, clients, issuer, theme, onEditInvoice }: InvoiceListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -50,7 +52,7 @@ export function InvoiceList({ invoices, clients, issuer, onEditInvoice }: Invoic
   const handlePreview = (invoice: Invoice) => {
     const client = clients.find(c => c.id === invoice.clientId);
     if (client) {
-      previewInvoicePDF(invoice, client, issuer);
+      previewInvoicePDF(invoice, client, issuer, { theme });
     }
   };
 
@@ -100,11 +102,11 @@ export function InvoiceList({ invoices, clients, issuer, onEditInvoice }: Invoic
           <div className="flex justify-between items-center">
             <div>
               <CardTitle>Facturas Emitidas</CardTitle>
-              <p className="text-sm text-gray-600 mt-1">
-                Total facturado: <span className="font-semibold text-blue-600">{totalInvoiced.toFixed(2)} €</span>
+              <p className="text-sm text-muted-foreground mt-1">
+                Total facturado: <span className="font-semibold text-primary">{totalInvoiced.toFixed(2)} €</span>
               </p>
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <FileText className="h-4 w-4" />
               {filteredInvoices.length} {filteredInvoices.length === 1 ? 'factura' : 'facturas'}
             </div>
@@ -136,7 +138,7 @@ export function InvoiceList({ invoices, clients, issuer, onEditInvoice }: Invoic
                       <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                       <TableCell>{new Date(invoice.date).toLocaleDateString('es-ES')}</TableCell>
                       <TableCell>{getClientName(invoice.clientId)}</TableCell>
-                      <TableCell className="text-sm text-gray-600">{invoice.period || '-'}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{invoice.period || '-'}</TableCell>
                       <TableCell className="text-right">{invoice.baseAmount.toFixed(2)} €</TableCell>
                       <TableCell className="text-right font-semibold">{invoice.totalAmount.toFixed(2)} €</TableCell>
                       <TableCell>

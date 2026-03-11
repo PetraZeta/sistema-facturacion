@@ -4,19 +4,19 @@
   "clients": [
     {
       "id": "d472b0cd-8083-40ba-84a7-24048bbdd6e3",
-      "name": "LIDR Talent SL",
-      "nif": "B13990049",
-      "address": "Calle Craywinckel 2, Escalera B, Ático 3 Barcelona (08022), Barcelona, España",
-      "email": "administracion@lidr.co",
+      "name": "La empresa o autónomo que sea",
+      "nif": "00000000T",
+      "address": "Calle la que sea 00, CP.00000, Población, Provincia",
+      "email": "su_correo@xxx.com",
       "createdAt": "2025-12-16T23:00:32.009Z"
     }
   ],
   "invoices": [],
   "issuer": {
     "name": "Inés María García Zapata",
-    "nif": "44404194A",
-    "address": "C/Juan Manuel Rozas 33 1ºH\n10001 Cáceres",
-    "email": "inesgarza01@gmail.com",
+    "nif": "00000000T",
+    "address": "C/Nombre calle nº00 P00\nCP:00000 Población, Provincia",
+    "email": "tu_correo@xxx.com",
     "invoicePrefix": "F"
   }
 }

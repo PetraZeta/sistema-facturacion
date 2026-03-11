@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { InvoiceForm } from './components/InvoiceForm';
 import { ClientManager } from './components/ClientManager';
 import { InvoiceList } from './components/InvoiceList';
 import { IssuerSettings } from './components/IssuerSettings';
+import { AppearanceCard } from './components/AppearanceCard';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { Client, Invoice, IssuerData } from './types/invoice';
+import { ThemeConfig } from './types/theme';
 import { Toaster } from './components/ui/sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
 import { Button } from './components/ui/button';
@@ -30,6 +32,15 @@ export default function App() {
     invoicePrefix: 'F',
     iban: '',
   });
+  const [theme, setTheme] = useLocalStorage<ThemeConfig>('invoicing_theme', {});
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme.primary) root.style.setProperty('--primary', theme.primary);
+    else root.style.removeProperty('--primary');
+    if (theme.primaryForeground) root.style.setProperty('--primary-foreground', theme.primaryForeground);
+    else root.style.removeProperty('--primary-foreground');
+  }, [theme]);
 
   const handleAddClient = (client: Client) => {
     setClients([...clients, client]);
@@ -61,7 +72,7 @@ export default function App() {
   const importFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = () => {
-    exportToJson(clients, invoices, issuer);
+    exportToJson(clients, invoices, issuer, theme);
     toast.success('Datos exportados correctamente');
   };
 
@@ -85,6 +96,7 @@ export default function App() {
       setClients(data.clients);
       setInvoices(data.invoices);
       setIssuer(data.issuer);
+      if (data.theme) setTheme(data.theme);
       toast.success('Datos importados correctamente');
     } catch {
       toast.error('Error al leer el archivo');
@@ -93,19 +105,19 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       <Toaster position="top-right" />
       
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
+      <header className="bg-card border-b border-border shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-blue-600 flex items-center justify-center">
-              <Receipt className="h-6 w-6 text-white" />
+            <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center">
+              <Receipt className="h-6 w-6 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-bold text-gray-900">Sistema de Facturación</h1>
-              <p className="text-sm text-gray-600">Gestiona tus facturas de forma profesional</p>
+              <h1 className="font-bold text-foreground">Sistema de Facturación</h1>
+              <p className="text-sm text-muted-foreground">Gestiona tus facturas de forma profesional</p>
             </div>
           </div>
         </div>
@@ -135,25 +147,25 @@ export default function App() {
 
           <TabsContent value="invoices" className="space-y-6">
             <div>
-              <h2 className="font-semibold text-gray-900 mb-2">Crear Nueva Factura</h2>
-              <p className="text-sm text-gray-600 mb-6">
+              <h2 className="font-semibold text-foreground mb-2">Crear Nueva Factura</h2>
+              <p className="text-sm text-muted-foreground mb-6">
                 Genera facturas profesionales con cálculos automáticos de IVA e IRPF
               </p>
             </div>
             
             {!issuer.name || !issuer.nif ? (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-                <Settings className="h-12 w-12 text-yellow-600 mx-auto mb-3" />
-                <h3 className="font-semibold text-yellow-900 mb-2">Configura tus datos primero</h3>
-                <p className="text-sm text-yellow-800 mb-4">
+              <div className="bg-muted border border-border rounded-lg p-6 text-center">
+                <Settings className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                <h3 className="font-semibold text-foreground mb-2">Configura tus datos primero</h3>
+                <p className="text-sm text-muted-foreground mb-4">
                   Antes de crear facturas, necesitas configurar tus datos fiscales en la pestaña de Configuración.
                 </p>
               </div>
             ) : clients.length === 0 ? (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
-                <Users className="h-12 w-12 text-blue-600 mx-auto mb-3" />
-                <h3 className="font-semibold text-blue-900 mb-2">Añade tu primer cliente</h3>
-                <p className="text-sm text-blue-800 mb-4">
+              <div className="bg-muted border border-border rounded-lg p-6 text-center">
+                <Users className="h-12 w-12 text-primary mx-auto mb-3" />
+                <h3 className="font-semibold text-foreground mb-2">Añade tu primer cliente</h3>
+                <p className="text-sm text-muted-foreground mb-4">
                   Para crear facturas, primero necesitas añadir clientes en la pestaña de Clientes.
                 </p>
               </div>
@@ -172,6 +184,7 @@ export default function App() {
               invoices={invoices}
               clients={clients}
               issuer={issuer}
+              theme={theme}
               onEditInvoice={(id) => setEditingInvoiceId(id)}
             />
           </TabsContent>
@@ -188,12 +201,13 @@ export default function App() {
           <TabsContent value="settings">
             <div className="space-y-6">
               <div>
-                <h2 className="font-semibold text-gray-900 mb-2">Configuración del Sistema</h2>
-                <p className="text-sm text-gray-600 mb-6">
+                <h2 className="font-semibold text-foreground mb-2">Configuración del Sistema</h2>
+                <p className="text-sm text-muted-foreground mb-6">
                   Gestiona los datos de tu empresa o actividad profesional
                 </p>
               </div>
               <IssuerSettings issuer={issuer} onUpdate={handleUpdateIssuer} />
+              <AppearanceCard theme={theme} onThemeChange={setTheme} />
 
               <Card>
                 <CardHeader>
@@ -222,7 +236,7 @@ export default function App() {
                 </CardContent>
               </Card>
               
-              <div className="bg-gray-100 rounded-lg p-6 text-sm text-gray-700">
+              <div className="bg-muted rounded-lg p-6 text-sm text-muted-foreground">
                 <h3 className="font-semibold mb-2">💡 Información</h3>
                 <ul className="space-y-1 list-disc list-inside">
                   <li>Todos los datos se guardan en el navegador (localStorage)</li>
@@ -249,6 +263,7 @@ export default function App() {
                 clients={clients}
                 invoices={invoices}
                 issuer={issuer}
+                theme={theme}
                 onCreateInvoice={handleCreateInvoice}
                 initialInvoice={invoice}
                 onUpdateInvoice={handleUpdateInvoice}
@@ -260,9 +275,9 @@ export default function App() {
       </Dialog>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200 mt-12 bg-white">
+      <footer className="border-t border-border mt-12 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm text-muted-foreground">
             Sistema de Facturación • Diseñado para freelancers y pequeños negocios
           </p>
         </div>

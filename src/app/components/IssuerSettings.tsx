@@ -118,7 +118,7 @@ export function IssuerSettings({ issuer, onUpdate }: IssuerSettingsProps) {
                 onChange={(e) => setFormData({ ...formData, invoicePrefix: e.target.value || 'F' })}
                 placeholder="F"
               />
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 Prefijo del número (ej. F → F25001, INV → INV25001). Año en 2 dígitos + 5 dígitos de secuencia, como en el backup.
               </p>
             </div>

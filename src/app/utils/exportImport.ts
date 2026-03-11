@@ -1,6 +1,7 @@
 // carga facturas y clientes desde un archivo json
 
 import type { Client, Invoice, IssuerData } from '../types/invoice';
+import type { ThemeConfig } from '../types/theme';
 
 const EXPORT_VERSION = 1;
 
@@ -10,6 +11,7 @@ export interface ExportData {
   clients: Client[];
   invoices: Invoice[];
   issuer: IssuerData;
+  theme?: ThemeConfig;
 }
 
 export function parseExportFile(jsonString: string): ExportData | null {
@@ -35,7 +37,8 @@ export function parseExportFile(jsonString: string): ExportData | null {
 export function exportToJson(
   clients: Client[],
   invoices: Invoice[],
-  issuer: IssuerData
+  issuer: IssuerData,
+  theme?: ThemeConfig
 ): void {
   const data: ExportData = {
     version: EXPORT_VERSION,
@@ -43,6 +46,7 @@ export function exportToJson(
     clients,
     invoices,
     issuer,
+    ...(theme && Object.keys(theme).length > 0 ? { theme } : {}),
   };
   const json = JSON.stringify(data, null, 2); // null, 2 para que sea legible
   const blob = new Blob([json], { type: 'application/json' });
