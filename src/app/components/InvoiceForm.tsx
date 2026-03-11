@@ -17,20 +17,78 @@ interface InvoiceFormProps {
   invoices: Invoice[];
   issuer: IssuerData;
   onCreateInvoice: (invoice: Invoice) => void;
+  initialInvoice?: Invoice | null;
+  onUpdateInvoice?: (invoice: Invoice) => void;
+  onCancel?: () => void;
 }
 
-export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: InvoiceFormProps) {
-  const [selectedClientId, setSelectedClientId] = useState<string>('');
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [period, setPeriod] = useState<string>('');
-  const [items, setItems] = useState<InvoiceItem[]>([
-    { id: crypto.randomUUID(), description: '', hours: 0, pricePerHour: 0, subtotal: 0 }
-  ]);
-  const [vatRate, setVatRate] = useState<number>(21);
-  const [irpfRate, setIrpfRate] = useState<number>(15);
-  const [notes, setNotes] = useState<string>('');
-  const [iban, setIban] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<string>('Transferencia bancaria');
+const isEditMode = (initialInvoice: Invoice | null | undefined) =>
+  initialInvoice != null;
+
+export function InvoiceForm({
+  clients,
+  invoices,
+  issuer,
+  onCreateInvoice,
+  initialInvoice = null,
+  onUpdateInvoice,
+  onCancel,
+}: InvoiceFormProps) {
+  const editing = isEditMode(initialInvoice);
+
+  const [invoiceNumber, setInvoiceNumber] = useState<string>(() =>
+    editing && initialInvoice
+      ? initialInvoice.invoiceNumber
+      : getNextNumber(invoices, issuer.invoicePrefix ?? 'F', new Date().toISOString().split('T')[0])
+  );
+  const [selectedClientId, setSelectedClientId] = useState<string>(initialInvoice?.clientId ?? '');
+  const [date, setDate] = useState<string>(
+    initialInvoice?.date ?? new Date().toISOString().split('T')[0]
+  );
+  const [period, setPeriod] = useState<string>(initialInvoice?.period ?? '');
+  const [items, setItems] = useState<InvoiceItem[]>(
+    initialInvoice?.items?.length
+      ? initialInvoice.items
+      : [{ id: crypto.randomUUID(), description: '', hours: 0, pricePerHour: 0, subtotal: 0 }]
+  );
+  const [vatRate, setVatRate] = useState<number>(initialInvoice?.vatRate ?? 21);
+  const [irpfRate, setIrpfRate] = useState<number>(initialInvoice?.irpfRate ?? 15);
+  const [notes, setNotes] = useState<string>(initialInvoice?.notes ?? '');
+  const [iban, setIban] = useState<string>(initialInvoice?.iban ?? '');
+  const [paymentMethod, setPaymentMethod] = useState<string>(
+    initialInvoice?.paymentMethod ?? 'Transferencia bancaria'
+  );
+
+  useEffect(() => {
+    if (editing && initialInvoice) {
+      setInvoiceNumber(initialInvoice.invoiceNumber);
+      setSelectedClientId(initialInvoice.clientId);
+      setDate(initialInvoice.date);
+      setPeriod(initialInvoice.period ?? '');
+      setItems(
+        initialInvoice.items?.length
+          ? initialInvoice.items
+          : [{ id: crypto.randomUUID(), description: '', hours: 0, pricePerHour: 0, subtotal: 0 }]
+      );
+      setVatRate(initialInvoice.vatRate ?? 21);
+      setIrpfRate(initialInvoice.irpfRate ?? 15);
+      setNotes(initialInvoice.notes ?? '');
+      setIban(initialInvoice.iban ?? '');
+      setPaymentMethod(initialInvoice.paymentMethod ?? 'Transferencia bancaria');
+    }
+  }, [editing, initialInvoice?.id]);
+
+  useEffect(() => {
+    if (!editing && issuer.iban) {
+      setIban(issuer.iban);
+    }
+  }, [editing, issuer.iban]);
+
+  useEffect(() => {
+    if (!editing) {
+      setInvoiceNumber(getNextNumber(invoices, issuer.invoicePrefix ?? 'F', date));
+    }
+  }, [editing, date, issuer.invoicePrefix, invoices]);
 
   const getNextInvoiceNumber = (): string =>
     getNextNumber(invoices, issuer.invoicePrefix ?? 'F', date);
@@ -71,8 +129,8 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
     if (!client) return;
 
     const invoice: Invoice = {
-      id: crypto.randomUUID(),
-      invoiceNumber: getNextInvoiceNumber(),
+      id: initialInvoice?.id ?? crypto.randomUUID(),
+      invoiceNumber: invoiceNumber.trim() || getNextInvoiceNumber(),
       date,
       period,
       clientId: selectedClientId,
@@ -86,7 +144,7 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
       notes,
       iban,
       paymentMethod,
-      createdAt: new Date().toISOString()
+      createdAt: initialInvoice?.createdAt ?? new Date().toISOString(),
     };
 
     previewInvoicePDF(invoice, client, issuer);
@@ -104,6 +162,10 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
       toast.error('Completa todos los conceptos correctamente');
       return;
     }
+    if (invoiceNumber.trim() === '') {
+      toast.error('El número de factura es obligatorio');
+      return;
+    }
     if (iban.trim()) {
       const ibanResult = validateIban(iban);
       if (!ibanResult.valid) {
@@ -113,8 +175,8 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
     }
 
     const invoice: Invoice = {
-      id: crypto.randomUUID(),
-      invoiceNumber: getNextInvoiceNumber(),
+      id: initialInvoice?.id ?? crypto.randomUUID(),
+      invoiceNumber: invoiceNumber.trim(),
       date,
       period,
       clientId: selectedClientId,
@@ -128,24 +190,31 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
       notes,
       iban,
       paymentMethod,
-      createdAt: new Date().toISOString()
+      createdAt: initialInvoice?.createdAt ?? new Date().toISOString(),
     };
 
+    if (editing && onUpdateInvoice) {
+      onUpdateInvoice(invoice);
+      toast.success('Factura actualizada');
+      onCancel?.();
+      return;
+    }
+
     onCreateInvoice(invoice);
-    
     const client = clients.find(c => c.id === selectedClientId);
     if (client) {
       downloadInvoicePDF(invoice, client, issuer);
     }
-
     toast.success(`Factura ${invoice.invoiceNumber} creada y descargada`);
 
-    // Reset form
+    const nextDate = new Date().toISOString().split('T')[0];
+    setDate(nextDate);
+    setInvoiceNumber(getNextNumber([...invoices, invoice], issuer.invoicePrefix ?? 'F', nextDate));
     setSelectedClientId('');
-    setDate(new Date().toISOString().split('T')[0]);
     setPeriod('');
     setItems([{ id: crypto.randomUUID(), description: '', hours: 0, pricePerHour: 0, subtotal: 0 }]);
     setNotes('');
+    setIban(issuer.iban ?? '');
   };
 
   return (
@@ -153,6 +222,16 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
       <Card>
         <CardContent className="pt-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="invoiceNumber">Nº factura *</Label>
+              <Input
+                id="invoiceNumber"
+                value={invoiceNumber}
+                onChange={(e) => setInvoiceNumber(e.target.value)}
+                placeholder={getNextInvoiceNumber()}
+                required
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="client">Cliente *</Label>
               <Select value={selectedClientId} onValueChange={setSelectedClientId}>
@@ -361,13 +440,18 @@ export function InvoiceForm({ clients, invoices, issuer, onCreateInvoice }: Invo
       </Card>
 
       <div className="flex gap-3 justify-end">
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
         <Button type="button" onClick={handlePreview} variant="outline" className="flex items-center gap-2">
           <Eye className="h-4 w-4" />
           Vista previa
         </Button>
         <Button type="submit" className="flex items-center gap-2">
           <Download className="h-4 w-4" />
-          Crear y descargar factura
+          {editing ? 'Guardar cambios' : 'Crear y descargar factura'}
         </Button>
       </div>
     </form>

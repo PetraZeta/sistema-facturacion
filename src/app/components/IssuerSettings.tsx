@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IssuerData } from '../types/invoice';
-import { validateNifNie } from '../utils/validation';
+import { validateNifNie, validateIban } from '../utils/validation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -32,6 +32,13 @@ export function IssuerSettings({ issuer, onUpdate }: IssuerSettingsProps) {
     if (!nifResult.valid) {
       toast.error(nifResult.error);
       return;
+    }
+    if (formData.iban?.trim()) {
+      const ibanResult = validateIban(formData.iban);
+      if (!ibanResult.valid) {
+        toast.error(ibanResult.error);
+        return;
+      }
     }
 
     onUpdate(formData);
@@ -90,6 +97,16 @@ export function IssuerSettings({ issuer, onUpdate }: IssuerSettingsProps) {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="tu@email.com"
+              />
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="issuerIban">IBAN</Label>
+              <Input
+                id="issuerIban"
+                value={formData.iban ?? ''}
+                onChange={(e) => setFormData({ ...formData, iban: e.target.value })}
+                placeholder="ES00 0000 0000 0000 0000 0000"
               />
             </div>
 

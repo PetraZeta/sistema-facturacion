@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { InvoiceForm } from './components/InvoiceForm';
 import { ClientManager } from './components/ClientManager';
@@ -7,7 +7,17 @@ import { IssuerSettings } from './components/IssuerSettings';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { Client, Invoice, IssuerData } from './types/invoice';
 import { Toaster } from './components/ui/sonner';
-import { FileText, Users, Receipt, Settings } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
+import { Button } from './components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from './components/ui/dialog';
+import { FileText, Users, Receipt, Settings, Download, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import { exportToJson, parseExportFile } from './utils/exportImport';
 
 export default function App() {
   const [clients, setClients] = useLocalStorage<Client[]>('invoicing_clients', []);
@@ -18,6 +28,7 @@ export default function App() {
     address: '',
     email: '',
     invoicePrefix: 'F',
+    iban: '',
   });
 
   const handleAddClient = (client: Client) => {
@@ -36,8 +47,49 @@ export default function App() {
     setInvoices([...invoices, invoice]);
   };
 
+  const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
+
+  const handleUpdateInvoice = (updatedInvoice: Invoice) => {
+    setInvoices(invoices.map((inv) => (inv.id === updatedInvoice.id ? updatedInvoice : inv)));
+    setEditingInvoiceId(null);
+  };
+
   const handleUpdateIssuer = (updatedIssuer: IssuerData) => {
     setIssuer(updatedIssuer);
+  };
+
+  const importFileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = () => {
+    exportToJson(clients, invoices, issuer);
+    toast.success('Datos exportados correctamente');
+  };
+
+  const handleImportClick = () => {
+    importFileInputRef.current?.click();
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = parseExportFile(text);
+      if (!data) {
+        toast.error('El archivo no es un backup válido');
+        return;
+      }
+      if (!window.confirm('Se reemplazarán todos los clientes, facturas y datos del emisor actuales. ¿Continuar?')) {
+        return;
+      }
+      setClients(data.clients);
+      setInvoices(data.invoices);
+      setIssuer(data.issuer);
+      toast.success('Datos importados correctamente');
+    } catch {
+      toast.error('Error al leer el archivo');
+    }
+    e.target.value = '';
   };
 
   return (
@@ -116,7 +168,12 @@ export default function App() {
           </TabsContent>
 
           <TabsContent value="list">
-            <InvoiceList invoices={invoices} clients={clients} issuer={issuer} />
+            <InvoiceList
+              invoices={invoices}
+              clients={clients}
+              issuer={issuer}
+              onEditInvoice={(id) => setEditingInvoiceId(id)}
+            />
           </TabsContent>
 
           <TabsContent value="clients">
@@ -137,13 +194,40 @@ export default function App() {
                 </p>
               </div>
               <IssuerSettings issuer={issuer} onUpdate={handleUpdateIssuer} />
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Copia de seguridad</CardTitle>
+                  <CardDescription>
+                    Exporta o importa todos los datos (clientes, facturas, emisor) en un archivo JSON. Todo se hace en tu dispositivo.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-3">
+                  <Button type="button" variant="outline" onClick={handleExport} className="flex items-center gap-2">
+                    <Download className="h-4 w-4" />
+                    Exportar datos (JSON)
+                  </Button>
+                  <Button type="button" variant="outline" onClick={handleImportClick} className="flex items-center gap-2">
+                    <Upload className="h-4 w-4" />
+                    Importar datos
+                  </Button>
+                  <input
+                    ref={importFileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={handleImportFile}
+                    aria-label="Seleccionar archivo de backup"
+                  />
+                </CardContent>
+              </Card>
               
               <div className="bg-gray-100 rounded-lg p-6 text-sm text-gray-700">
                 <h3 className="font-semibold mb-2">💡 Información</h3>
                 <ul className="space-y-1 list-disc list-inside">
                   <li>Todos los datos se guardan en el navegador (localStorage)</li>
                   <li>Los PDFs se generan en tu dispositivo, no se envían a ningún servidor</li>
-                  <li>Puedes exportar facturas por rango de fechas desde la pestaña "Facturas"</li>
+                  <li>Puedes exportar e importar un backup JSON desde esta pestaña</li>
                   <li>Los números de factura son correlativos y automáticos</li>
                 </ul>
               </div>
@@ -151,6 +235,29 @@ export default function App() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <Dialog open={editingInvoiceId != null} onOpenChange={(open) => !open && setEditingInvoiceId(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar factura</DialogTitle>
+          </DialogHeader>
+          {editingInvoiceId && (() => {
+            const invoice = invoices.find((i) => i.id === editingInvoiceId);
+            if (!invoice) return null;
+            return (
+              <InvoiceForm
+                clients={clients}
+                invoices={invoices}
+                issuer={issuer}
+                onCreateInvoice={handleCreateInvoice}
+                initialInvoice={invoice}
+                onUpdateInvoice={handleUpdateInvoice}
+                onCancel={() => setEditingInvoiceId(null)}
+              />
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Footer */}
       <footer className="border-t border-gray-200 mt-12 bg-white">

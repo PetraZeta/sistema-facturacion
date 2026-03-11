@@ -42,4 +42,6 @@ export interface IssuerData {
   logo?: string;
   /** Prefijo de la serie de factura (ej. "F" → F25001). Por defecto "F". */
   invoicePrefix?: string;
+  /** IBAN por defecto del emisor (aparece en facturas si no se indica otro). */
+  iban?: string;
 }

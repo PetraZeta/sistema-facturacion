@@ -5,16 +5,17 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Download, Eye, FileText } from 'lucide-react';
+import { Download, Eye, FileText, Edit2 } from 'lucide-react';
 import { downloadInvoicePDF, previewInvoicePDF } from '../utils/pdfGenerator';
 
 interface InvoiceListProps {
   invoices: Invoice[];
   clients: Client[];
   issuer: IssuerData;
+  onEditInvoice: (id: string) => void;
 }
 
-export function InvoiceList({ invoices, clients, issuer }: InvoiceListProps) {
+export function InvoiceList({ invoices, clients, issuer, onEditInvoice }: InvoiceListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -140,6 +141,14 @@ export function InvoiceList({ invoices, clients, issuer }: InvoiceListProps) {
                       <TableCell className="text-right font-semibold">{invoice.totalAmount.toFixed(2)} €</TableCell>
                       <TableCell>
                         <div className="flex justify-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => onEditInvoice(invoice.id)}
+                            title="Editar"
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"

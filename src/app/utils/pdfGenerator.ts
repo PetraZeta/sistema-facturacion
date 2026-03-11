@@ -165,7 +165,8 @@ export const generateInvoicePDF = (
   yPosition += 15;
 
   // Forma de pago
-  if (invoice.paymentMethod || invoice.iban) {
+  const displayIban = invoice.iban || issuer.iban;
+  if (invoice.paymentMethod || displayIban) {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...textColor);
@@ -177,8 +178,8 @@ export const generateInvoicePDF = (
       doc.text(invoice.paymentMethod, 20, yPosition);
       yPosition += 5;
     }
-    if (invoice.iban) {
-      doc.text(`IBAN: ${invoice.iban}`, 20, yPosition);
+    if (displayIban) {
+      doc.text(`IBAN: ${displayIban}`, 20, yPosition);
       yPosition += 5;
     }
     yPosition += 5;
